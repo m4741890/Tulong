@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+/*
+  Tulong design language — "the relief ledger"
+  Warm paper, deep pine ink, teal trust accents, terracotta as the single CTA.
+  Display: Fraunces (editorial serif). Body: Plus Jakarta Sans.
+*/
+
+:root {
+  --background: 41 40% 96%; /* warm paper */
+  --foreground: 162 22% 12%; /* pine ink */
+  --card: 42 50% 99%;
+  --card-foreground: 162 22% 12%;
+  --popover: 42 50% 99%;
+  --popover-foreground: 162 22% 12%;
+
+  --primary: 14 72% 53%; /* terracotta — the one CTA */
+  --primary-foreground: 40 50% 98%;
+
+  --secondary: 168 38% 91%; /* teal tint */
+  --secondary-foreground: 168 55% 18%;
+
+  --muted: 40 24% 91%;
+  --muted-foreground: 158 9% 40%;
+
+  --accent: 168 58% 30%; /* trust teal */
+  --accent-foreground: 40 50% 98%;
+
+  --destructive: 5 74% 50%;
+  --destructive-foreground: 40 50% 98%;
+
+  --border: 40 22% 85%;
+  --input: 40 22% 85%;
+  --ring: 14 72% 53%;
+  --radius: 0.85rem;
+
+  --brand: 168 64% 26%; /* logo / links */
+  --brand-soft: 168 50% 40%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-brand: hsl(var(--brand));
+  --color-brand-soft: hsl(var(--brand-soft));
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 6px);
+
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
+}
+
+* {
+  border-color: hsl(var(--border));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+/* paper grain + soft glow used on the landing hero */
+.tulong-hero {
+  background:
+    radial-gradient(120% 90% at 12% 0%, hsl(168 55% 92%) 0%, transparent 55%),
+    radial-gradient(110% 80% at 100% 10%, hsl(20 70% 92%) 0%, transparent 50%),
+    hsl(var(--background));
+}
+
+.tulong-grid {
+  background-image:
+    linear-gradient(hsl(var(--border) / 0.5) 1px, transparent 1px),
+    linear-gradient(90deg, hsl(var(--border) / 0.5) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+}
