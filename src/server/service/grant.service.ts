@@ -94,8 +94,15 @@ export const grantService = {
       grantsCreated: realGrants.length,
       grantsDisbursed: disbursed.length,
       recipientsReached: uniqueRecipients,
-      disbursedXlm: totals.XLM.toFixed(4).replace(/\.?0+$/, ''),
-      disbursedUsdc: totals.USDC.toFixed(4).replace(/\.?0+$/, ''),
+      disbursedXlm: formatDisbursedTotal(totals.XLM),
+      disbursedUsdc: formatDisbursedTotal(totals.USDC),
     };
   },
 };
+
+export function formatDisbursedTotal(value: string | number | null | undefined): string {
+  if (value === null || value === undefined) return '0';
+  const numeric = typeof value === 'number' ? value : Number(value);
+  if (!Number.isFinite(numeric)) return '0';
+  return numeric.toFixed(4).replace(/\.?0+$/, '');
+}
