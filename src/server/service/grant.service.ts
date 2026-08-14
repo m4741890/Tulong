@@ -1,4 +1,4 @@
-import { and, desc, eq, lt } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, lt, sql } from 'drizzle-orm';
 import { env } from '@/server/config/env';
 import { db } from '@/server/db/client';
 import { grants, sessions } from '@/server/db/schema';
@@ -82,30 +82,37 @@ export const grantService = {
   },
 
   async stats() {
-    const allSessions = await db.select().from(sessions);
-    const allGrants = await db.select().from(grants);
+    const realSessionKeys = Array.from(DEMO_EXCLUDE_KEYS);
+    const excludeSessionKeys = sql`${sessions.publicKey} NOT IN ${realSessionKeys}`;
+    const excludeFunderKeys = sql`${grants.funderPublicKey} NOT IN ${realSessionKeys}`;
 
-    const realSessions = allSessions.filter((s) => !DEMO_EXCLUDE_KEYS.has(s.publicKey));
-    const realGrants = allGrants.filter((g) => !DEMO_EXCLUDE_KEYS.has(g.funderPublicKey));
-    const disbursed = realGrants.filter((g) => g.status === 'disbursed');
+    const [sessionAgg] = await db
+      .select({
+        total: count(),
+        uniqueWallets: countDistinct(sessions.publicKey),
+      })
+      .from(sessions)
+      .where(DEMO_EXCLUDE_KEYS.size > 0 ? excludeSessionKeys : sql`true`);
 
-    const uniqueWallets = new Set(realSessions.map((s) => s.publicKey)).size;
-    const uniqueRecipients = new Set(realGrants.map((g) => g.recipientPublicKey)).size;
-
-    const totals: Record<string, number> = { XLM: 0, USDC: 0 };
-    for (const g of disbursed) {
-      const v = Number(g.amount);
-      if (Number.isFinite(v)) totals[g.asset] = (totals[g.asset] ?? 0) + v;
-    }
+    const [grantAgg] = await db
+      .select({
+        created: count(),
+        disbursed: count(sql`CASE WHEN ${grants.status} = 'disbursed' THEN 1 END`),
+        recipientsReached: countDistinct(grants.recipientPublicKey),
+        xlmTotal: sql<string>`COALESCE(SUM(CASE WHEN ${grants.status} = 'disbursed' AND ${grants.asset} = 'XLM' THEN ${grants.amount}::numeric END), 0)`,
+        usdcTotal: sql<string>`COALESCE(SUM(CASE WHEN ${grants.status} = 'disbursed' AND ${grants.asset} = 'USDC' THEN ${grants.amount}::numeric END), 0)`,
+      })
+      .from(grants)
+      .where(DEMO_EXCLUDE_KEYS.size > 0 ? excludeFunderKeys : sql`true`);
 
     return {
-      uniqueWallets,
-      logins: realSessions.length,
-      grantsCreated: realGrants.length,
-      grantsDisbursed: disbursed.length,
-      recipientsReached: uniqueRecipients,
-      disbursedXlm: formatDisbursedTotal(totals.XLM),
-      disbursedUsdc: formatDisbursedTotal(totals.USDC),
+      uniqueWallets: Number(sessionAgg?.uniqueWallets ?? 0),
+      logins: Number(sessionAgg?.total ?? 0),
+      grantsCreated: Number(grantAgg?.created ?? 0),
+      grantsDisbursed: Number(grantAgg?.disbursed ?? 0),
+      recipientsReached: Number(grantAgg?.recipientsReached ?? 0),
+      disbursedXlm: formatDisbursedTotal(grantAgg?.xlmTotal ?? '0'),
+      disbursedUsdc: formatDisbursedTotal(grantAgg?.usdcTotal ?? '0'),
     };
   },
 };
