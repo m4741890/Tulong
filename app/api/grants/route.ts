@@ -8,9 +8,17 @@ import { assertValidAddress } from '@/server/stellar';
 
 export const runtime = 'nodejs';
 
-export const GET = compose(withError)(async () => {
-  const grants = await grantService.list();
-  return ok({ grants });
+const listQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).optional(),
+  cursor: z.coerce.date().optional(),
+  status: z.enum(['pending', 'disbursed']).optional(),
+});
+
+export const GET = compose(withError)(async (req) => {
+  const url = new URL(req.url);
+  const query = listQuerySchema.parse(Object.fromEntries(url.searchParams));
+  const result = await grantService.list(query);
+  return ok(result);
 });
 
 const amountRe = /^\d+(\.\d{1,7})?$/;

@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { and, desc, eq, lt } from 'drizzle-orm';
 import { env } from '@/server/config/env';
 import { db } from '@/server/db/client';
 import { grants, sessions } from '@/server/db/schema';
@@ -42,8 +42,18 @@ export const grantService = {
     return row;
   },
 
-  async list(limit = 60) {
-    return db.select().from(grants).orderBy(desc(grants.createdAt)).limit(limit);
+  async list(options: { limit?: number; cursor?: Date; status?: 'pending' | 'disbursed' } = {}) {
+    const limit = options.limit ?? 60;
+    const filters = [];
+    if (options.cursor) filters.push(lt(grants.createdAt, options.cursor));
+    if (options.status) filters.push(eq(grants.status, options.status));
+    const where = filters.length ? and(...filters) : undefined;
+    const baseQuery = db.select().from(grants).orderBy(desc(grants.createdAt));
+    const rows = await (where ? baseQuery.where(where) : baseQuery).limit(limit + 1);
+    const hasNext = rows.length > limit;
+    const page = hasNext ? rows.slice(0, limit) : rows;
+    const nextCursor = hasNext ? page[page.length - 1].createdAt : null;
+    return { grants: page, nextCursor };
   },
 
   async get(id: string) {
