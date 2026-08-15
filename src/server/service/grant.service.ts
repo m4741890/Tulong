@@ -68,6 +68,7 @@ export const grantService = {
       .set({ status: 'disbursed', txHash, disbursedAt: new Date() })
       .where(eq(grants.id, id))
       .returning();
+    if (!row) throw new AppError('NOT_FOUND', 'Grant not found.', 404);
     return row;
   },
 
