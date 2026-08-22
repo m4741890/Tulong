@@ -7,14 +7,22 @@ import { Button } from '@/ui/components/ui/button';
 import { api } from '@/ui/lib/api';
 import type { Stats } from '@/ui/types';
 
+type PoolState = {
+  pool: { contractId: string; balance: string; totalDisbursed: string; count: number };
+};
+
 export default function StatsPage() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [pool, setPool] = useState<PoolState['pool'] | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     api<Stats>('/api/stats')
       .then(setStats)
       .catch(() => setFailed(true));
+    api<PoolState>('/api/pool')
+      .then((res) => setPool(res.pool))
+      .catch(() => setPool(null));
   }, []);
 
   const cards = stats
@@ -87,6 +95,21 @@ export default function StatsPage() {
             <ValueCard
               label="USDC disbursed"
               value={stats ? `${stats.disbursedUsdc || '0'} USDC` : '—'}
+            />
+          </div>
+
+          <div className="mt-4 grid gap-4 sm:grid-cols-3">
+            <ValueCard
+              label="Pool balance (on-chain)"
+              value={pool ? `${pool.balance} XLM` : '—'}
+            />
+            <ValueCard
+              label="Total deposited to pool"
+              value={pool ? `${pool.count} deposits` : '—'}
+            />
+            <ValueCard
+              label="Released from pool"
+              value={pool ? `${pool.totalDisbursed} XLM` : '—'}
             />
           </div>
 
