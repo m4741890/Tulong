@@ -72,15 +72,15 @@ export const authService = {
     const op = tx.operations.find((o) => o.type === 'manageData') as
       | { type: 'manageData'; name: string; value: Buffer | null }
       | undefined;
-    if (!op || op.name !== 'auth_nonce' || !op.value) {
+    if (op?.name !== 'auth_nonce' || !op.value) {
       throw new AppError('UNAUTHORIZED', 'Challenge operation not found in transaction', 401);
     }
     const nonce = op.value.toString('utf8');
 
     const now = new Date();
     const [matched] = await db
-      .select()
-      .from(authNonces)
+      .update(authNonces)
+      .set({ consumedAt: now })
       .where(
         and(
           eq(authNonces.publicKey, publicKey),
@@ -88,16 +88,12 @@ export const authService = {
           isNull(authNonces.consumedAt),
           gt(authNonces.expiresAt, now),
         ),
-      );
+      )
+      .returning({ nonce: authNonces.nonce });
 
     if (!matched) {
       throw new AppError('UNAUTHORIZED', 'Nonce not found or expired', 401);
     }
-
-    await db
-      .update(authNonces)
-      .set({ consumedAt: new Date() })
-      .where(eq(authNonces.nonce, matched.nonce));
 
     const expiresAt = new Date(Date.now() + env.SESSION_TTL_SECONDS * 1000);
     const [session] = await db
